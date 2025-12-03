@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22></text></svg>">
+    <title>登录 - 基于FastAPI的工地危险行为检测系统</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-message {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #1a2a6c;
+        }
+
+        .welcome-message h1 {
+            font-size: 28px;
+            margin: 0 0 10px 0;
+            font-weight: 600;
+        }
+
+        .welcome-message p {
+            font-size: 16px;
+            color: #666;
+            margin: 0;
+        }
+
+        .form-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .form-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            position: relative;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .tab.active {
+            color: #1a2a6c;
+            border-bottom: 2px solid #1a2a6c;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: #1a2a6c;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            font-size: 15px;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus {
+            border-color: #1a2a6c;
+            outline: none;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.1);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 42, 108, 0.3);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-top: 5px;
+            font-size: 13px;
+            display: none;
+            padding: 8px;
+            background: #fff5f5;
+            border-radius: 4px;
+            border-left: 3px solid #dc3545;
+        }
+
+        .success-message {
+            color: #28a745;
+            margin-top: 5px;
+            font-size: 13px;
+            display: none;
+            padding: 8px;
+            background: #f0fff4;
+            border-radius: 4px;
+            border-left: 3px solid #28a745;
+        }
+
+        .password-requirements {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .password-requirements ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+
+        .password-requirements li {
+            margin: 3px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-requirements li:before {
+            content: "•";
+            margin-right: 8px;
+            color: #1a2a6c;
+        }
+
+        .password-requirements li.valid {
+            color: #28a745;
+        }
+
+        .password-requirements li.invalid {
+            color: #dc3545;
+        }
+
+        .decoration {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: linear-gradient(135deg, rgba(26, 42, 108, 0.1), rgba(178, 31, 31, 0.1));
+            border-radius: 50%;
+            z-index: 0;
+        }
+
+        .decoration-1 {
+            top: -100px;
+            right: -100px;
+        }
+
+        .decoration-2 {
+            bottom: -100px;
+            left: -100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="decoration decoration-1"></div>
+        <div class="decoration decoration-2"></div>
+        
+        <div class="welcome-message">
+            <h1>欢迎使用</h1>
+            <p>基于FastAPI的工地危险行为检测系统</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('login')">登录</div>
+            <div class="tab" onclick="switchTab('register')">注册</div>
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="login-form" class="form-container active">
+            <form onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-username">用户名</label>
+                    <input type="text" id="login-username" required placeholder="请输入用户名">
+                    <div class="error-message" id="login-username-error"></div>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">密码</label>
+                    <input type="password" id="login-password" name="password" required>
+                    <div id="login-error" class="error-message" style="display: none;"></div>
+                </div>
+                <button type="submit" class="submit-btn">登录</button>
+                <div class="success-message" id="login-success"></div>
+            </form>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="register-form" class="form-container">
+            <form onsubmit="return handleRegister(event)">
+                <div class="form-group">
+                    <label for="register-username">用户名</label>
+                    <input type="text" id="register-username" required placeholder="请输入用户名">
+                    <div class="error-message" id="register-username-error"></div>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">密码</label>
+                    <input type="password" id="register-password" required placeholder="请输入密码" oninput="validatePassword(this.value)">
+                    <div class="error-message" id="register-password-error"></div>
+                    <div class="password-requirements">
+                        <ul>
+                            <li id="length-check">至少6个字符</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="register-confirm-password">确认密码</label>
+                    <input type="password" id="register-confirm-password" required placeholder="请再次输入密码">
+                    <div class="error-message" id="register-confirm-password-error"></div>
+                </div>
+                <button type="submit" class="submit-btn">注册</button>
+                <div class="success-message" id="register-success"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            // 切换标签样式
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add('active');
+
+            // 切换表单显示
+            document.querySelectorAll('.form-container').forEach(f => f.classList.remove('active'));
+            document.getElementById(`${tab}-form`).classList.add('active');
+
+            // 清除所有错误和成功消息
+            clearMessages();
+        }
+
+        function clearMessages() {
+            document.querySelectorAll('.error-message, .success-message').forEach(msg => {
+                msg.style.display = 'none';
+                msg.textContent = '';
+            });
+        }
+
+        function validatePassword(password) {
+            const checks = {
+                length: password.length >= 6
+            };
+
+            document.getElementById('length-check').className = checks.length ? 'valid' : 'invalid';
+
+            return Object.values(checks).every(check => check);
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            const errorElement = document.getElementById('login-error');
+            const successElement = document.getElementById('login-success');
+            
+            // 清空之前的错误和成功信息
+            errorElement.style.display = 'none';
+            errorElement.textContent = '';
+            successElement.style.display = 'none';
+            successElement.textContent = '';
+            
+            // 创建表单数据
+            const formData = new FormData();
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    // 显示后端返回的具体错误消息
+                    errorElement.textContent = data.detail;
+                    errorElement.style.display = 'block';
+                    return;
+                }
+                
+                successElement.textContent = '正在登录，请稍后...';
+                successElement.style.display = 'block';
+                
+                // 延迟跳转，让用户看到成功消息
+                setTimeout(() => {
+                    window.location.href = '/static/index.html';
+                }, 1000);
+            } catch (error) {
+                console.error('登录失败:', error);
+                errorElement.textContent = '网络错误，请稍后重试';
+                errorElement.style.display = 'block';
+            }
+        }
+
+        // 检查是否已登录
+        async function checkLoginStatus() {
+            try {
+                const response = await fetch('/api/auth/verify', {
+                    credentials: 'include'  // 允许发送和接收cookies
+                });
+                
+                if (response.ok) {
+                    // 已登录，跳转到主页面
+                    window.location.href = '/static/index.html';
+                } else {
+                    // 未登录，清除可能存在的错误cookie
+                    document.cookie = 'session_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                }
+            } catch (error) {
+                console.error('验证token失败:', error);
+                // 发生错误时清除cookie
+                document.cookie = 'session_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+            }
+        }
+
+        // 页面加载时检查登录状态
+        document.addEventListener('DOMContentLoaded', function() {
+            checkLoginStatus();
+        });
+
+        async function handleRegister(event) {
+            event.preventDefault();
+            clearMessages();
+
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm-password').value;
+
+            // 验证密码
+            if (!validatePassword(password)) {
+                document.getElementById('register-password-error').textContent = '密码长度至少为6位';
+                document.getElementById('register-password-error').style.display = 'block';
+                return false;
+            }
+
+            // 验证确认密码
+            if (password !== confirmPassword) {
+                document.getElementById('register-confirm-password-error').textContent = '两次输入的密码不一致';
+                document.getElementById('register-confirm-password-error').style.display = 'block';
+                return false;
+            }
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('register-success').textContent = '注册成功，请登录';
+                    document.getElementById('register-success').style.display = 'block';
+                    // 清空表单
+                    document.getElementById('register-username').value = '';
+                    document.getElementById('register-password').value = '';
+                    document.getElementById('register-confirm-password').value = '';
+                    // 切换到登录标签
+                    setTimeout(() => {
+                        switchTab('login');
+                    }, 1500);
+                } else {
+                    document.getElementById('register-username-error').textContent = data.detail || '注册失败，请稍后重试';
+                    document.getElementById('register-username-error').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('注册错误:', error);
+                document.getElementById('register-username-error').textContent = '注册失败，请稍后重试';
+                document.getElementById('register-username-error').style.display = 'block';
+            }
+
+            return false;
+        }
+    </script>
+</body>
+</html> 
